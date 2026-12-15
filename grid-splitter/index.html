@@ -1497,9 +1497,16 @@ function getFilterCSS(filterId) {
   function loadImages(files) {
     images = [];
     imgList.innerHTML = '';
+    var loaded = new Array(files.length);
     var promises = files.map(function(f, i){
       return loadImage(f).then(function(img){
-        images.push({ file:f, img:img });
+        loaded[i] = { file:f, img:img };   // keep selection order, not load order
+      });
+    });
+    Promise.all(promises).then(function(){
+      images = loaded.filter(Boolean);
+      images.forEach(function(entry){
+        var f = entry.file;
         var item = document.createElement('div');
         item.className = 'img-item';
         var thumb = document.createElement('img');
@@ -1510,7 +1517,7 @@ function getFilterCSS(filterId) {
         del.textContent = '×';
         del.addEventListener('click', function(e){
           e.stopPropagation();
-          var idx = images.findIndex(function(x){ return x.file === f; });
+          var idx = images.indexOf(entry);
           if (idx >= 0) { images.splice(idx, 1); item.remove(); updateStitchUI(); }
           if (images.length < 2) stitchBtn.disabled = true;
         });
@@ -1518,8 +1525,6 @@ function getFilterCSS(filterId) {
         item.addEventListener('click', function(){ /* could add reorder later */ });
         imgList.appendChild(item);
       });
-    });
-    Promise.all(promises).then(function(){
       imgList.style.display = 'flex';
       stitchBtn.disabled = false;
       resultCard.style.display = 'none';
